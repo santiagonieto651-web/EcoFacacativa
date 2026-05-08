@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoFacatativá PRO+</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --primary: #2E7D32;
+            --secondary: #1B5E20;
+            --accent: #00E676;
+            --bg: #F8FAF9;
+            --text: #1A1C1A;
+            --card-bg: white;
+            --font-main: 'Poppins', sans-serif;
+        }
+
+        body {
+            font-family: var(--font-main);
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            transition: 0.3s;
+        }
+
+        header {
+            background: linear-gradient(rgba(27, 94, 32, 0.8), rgba(27, 94, 32, 0.8)), 
+                        url('https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1200&q=80');
+            background-size: cover;
+            background-position: center;
+            color: white;
+            padding: 70px 20px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        header h1 { font-size: 2.8em; margin: 0; text-shadow: 2px 2px 4px rgba(0,0,0,0.3); }
+
+        nav {
+            display: flex;
+            justify-content: center;
+            background: var(--secondary);
+            padding: 10px;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        nav button {
+            margin: 5px;
+            padding: 10px 22px;
+            border: none;
+            background: rgba(255,255,255,0.1);
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-family: var(--font-main);
+        }
+
+        nav button:hover { background: white; color: var(--primary); }
+
+        .section { display: none; padding: 40px 20px; max-width: 1000px; margin: auto; }
+        .active { display: block; animation: fadeIn 0.5s ease; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card {
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0px 10px 40px rgba(0,0,0,0.05);
+            margin-bottom: 25px;
+            text-align: center;
+        }
+
+        #contenedorMapa {
+            height: 450px;
+            width: 100%;
+            border-radius: 15px;
+            border: 1px solid #ddd;
+        }
+
+        .leaflet-popup-content-wrapper {
+            border-radius: 12px;
+            padding: 0;
+        }
+
+        .card-popup {
+            text-align: center;
+            width: 280px;
+        }
+
+        .img-popup-grande {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+            border-radius: 12px 12px 0 0;
+        }
+
+        .info-popup {
+            padding: 15px;
+        }
+
+        .info-popup b {
+            color: var(--primary);
+            font-size: 1.2em;
+        }
+
+        .contenedor-botones-mapa {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .btn-ubicacion {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #f0f4f0;
+            border: 1px solid var(--primary);
+            padding: 10px 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-family: var(--font-main);
+            font-size: 0.9em;
+            transition: 0.3s;
+            text-align: left;
+        }
+
+        .btn-ubicacion:hover { background: var(--primary); color: white; }
+        .btn-ubicacion b { background: var(--primary); color: white; padding: 2px 8px; border-radius: 5px; font-size: 0.8em; }
+        .btn-ubicacion:hover b { background: white; color: var(--primary); }
+
+        .selector-mes {
+            padding: 10px;
+            border-radius: 10px;
+            border: 2px solid var(--primary);
+            font-family: var(--font-main);
+            margin-bottom: 20px;
+            width: 200px;
+            cursor: pointer;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-item {
+            background: #E8F5E9;
+            padding: 20px;
+            border-radius: 15px;
+            border-bottom: 4px solid var(--primary);
+            text-align: center;
+        }
+
+        .stat-item p { margin: 0 0 5px 0; color: var(--secondary); font-size: 0.9em; }
+        .stat-item h3 { margin: 0; font-size: 1.8em; color: var(--primary); }
+
+        .chart-container { position: relative; height: 300px; width: 100%; margin-top: 20px; }
+
+        textarea { width: 100%; height: 120px; border-radius: 12px; border: 1px solid #ddd; padding: 15px; font-family: var(--font-main); box-sizing: border-box; background: #f9f9f9; }
+
+        button.enviar { background: var(--primary); color: white; border: none; padding: 15px; border-radius: 12px; cursor: pointer; width: 100%; font-weight: 600; margin-top: 10px; }
+
+        #listaReportes div { background: #f1f1f1; padding: 15px; margin-top: 15px; border-radius: 12px; text-align: left; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>🌱 EcoFacatativá</h1>
+    <p>SISTEMA INTEGRAL DE GESTIÓN AMBIENTAL 2026</p>
+</header>
+
+<nav>
+    <button onclick="mostrar('inicio')">Inicio</button>
+    <button onclick="mostrar('mapa')">Mapa de Recolección</button>
+    <button onclick="mostrar('stats')">Estadísticas</button>
+    <button onclick="mostrar('reporte')">Reportar</button>
+</nav>
+
+<div id="inicio" class="section active">
+    <div class="card" style="padding: 60px 30px;">
+        <h2 style="color: var(--primary); font-size: 2.2em; margin-bottom: 15px;">Unidos por una Facatativá Limpia</h2>
+        <p style="font-size: 1.1em; line-height: 1.6; max-width: 700px; margin: 0 auto; color: var(--text);">
+            Bienvenido al portal ciudadano de EcoFacatativá. Utiliza nuestra plataforma para encontrar rutas de reciclaje, monitorear el impacto ambiental y reportar incidentes en tiempo real.
+        </p>
+    </div>
+</div>
+
+<div id="mapa" class="section">
+    <div class="card">
+        <h2>📍 Puntos de Acopio y Rutas</h2>
+       <p>Explora los <b>6 puntos estratégicos de recolección en el municipio.</b></p>
+        <p>Haz clic en "VER" para localizar el punto y ver su imagen real de referencia.</p>
+                
+        <div id="contenedorMapa"></div>
+        <div class="contenedor-botones-mapa" id="listaBotones"></div>
+    </div>
+</div>
+
+<div id="stats" class="section">
+    <div class="card">
+        <h2>📊 Reporte de Impacto 2026</h2>
+        <select class="selector-mes" id="mesSelect" onchange="actualizarStats()">
+            <option value="abril">Abril (Actual)</option>
+            <option value="marzo">Marzo</option>
+            <option value="febrero">Febrero</option>
+            <option value="enero">Enero</option>
+        </select>
+        <div class="stats-grid">
+            <div class="stat-item"><p>Material Recuperado</p><h3 id="stat-recuperado">1,250 KG</h3></div>
+            <div class="stat-item"><p>Ciudadanos Activos</p><h3 id="stat-vecinos">158</h3></div>
+            <div class="stat-item"><p>Eficiencia Operativa</p><h3 id="stat-eficiencia">94%</h3></div>
+        </div>
+        <div class="chart-container"><canvas id="graficoReciclaje"></canvas></div>
+    </div>
+</div>
+
+<div id="reporte" class="section">
+    <div class="card">
+        <h2>🚨 Generar Nuevo Reporte</h2>
+        <textarea id="textoReporte" placeholder="Ej: Basura acumulada..."></textarea>
+        <button class="enviar" onclick="enviarReporte()">Enviar Reporte Ciudadano</button>
+        <div id="listaReportes"></div>
+    </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    function mostrar(seccion) {
+        document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+        document.getElementById(seccion).classList.add("active");
+        
+        if(seccion === 'mapa') {
+            if (!map) { inicializarMapa(); generarBotones(); }
+            else { setTimeout(() => { map.invalidateSize(); }, 200); }
+        }
+        if(seccion === 'stats') {
+            if (!chart) inicializarGrafico();
+            else actualizarStats();
+        }
+    }
+
+    let map;
+    let marcadores = {};
+    
+    const puntos = [
+        { id: 1, n: "Parque Principal (Centro)", lat: 4.80920316311103, lng: -74.35400013092884, img: "https://upload.wikimedia.org/wikipedia/commons/6/6e/Catedraldefaca.jpg" },
+        { id: 2, n: "Piedras del Tunjo - Portería", lat: 4.816646418755379, lng: -74.3491494054993, img: "https://detourcdn.gumlet.io/galeria_multimedia_gallery/10._Parque_Arqueol%C3%B3gico_de_Facatativa_TcfdLdL.jpg?w=800" },
+        { id: 3, n: "Barrio - La Arboleda", lat: 4.809796545753847, lng: -74.34302866488989, img: "https://www.mutantes.tv/wp-content/uploads/2017/07/ARBOLEDA-1-.jpg" },
+        { id: 4, n: "Universidad de Cundinamarca", lat: 4.829856241168378, lng: -74.35552292392912, img: "https://www.ucundinamarca.edu.co/images/2019/09/23/faca11.jpg" },
+        { id: 5, n: "Hospital San Rafael", lat: 4.806614672847706, lng: -74.34992902089218, img: "https://imagenes2.eltiempo.com/files/image_1200_535/files/fp/uploads/2023/12/05/656f493cf3ae6.r_d.433-349.jpeg" },
+        { id: 6, n: "Villa Olímpica", lat: 4.822468903160008, lng: -74.36445840362707, img: "https://cdns3.fitfit.fitness/co/media/items/originals/1053-Amandis-X0pER.jpg" }
+    ];
+
+    function inicializarMapa() {
+        map = L.map('contenedorMapa').setView([4.814, -74.353], 14);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(map);
+
+        puntos.forEach(p => {
+            const popupContent = `
+                <div class="card-popup">
+                    <img src="${p.img}" class="img-popup-grande">
+                    <div class="info-popup">
+                        <b>${p.n}</b><br>
+                        Estado: Operativo 🟢
+                    </div>
+                </div>
+            `;
+            marcadores[p.id] = L.marker([p.lat, p.lng]).addTo(map).bindPopup(popupContent);
+        });
+    }
+
+    function generarBotones() {
+        const contenedor = document.getElementById('listaBotones');
+        puntos.forEach(p => {
+            const boton = document.createElement('button');
+            boton.className = 'btn-ubicacion';
+            boton.innerHTML = `${p.n} <b>VER</b>`;
+            boton.onclick = () => irAlPunto(p.id, p.lat, p.lng);
+            contenedor.appendChild(boton);
+        });
+    }
+
+    function irAlPunto(id, lat, lng) {
+        // --- SOLO SE AÑADIÓ ESTA LÍNEA DE SCROLL ---
+        document.getElementById('contenedorMapa').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        
+        map.flyTo([lat, lng], 16, { animate: true, duration: 1.5 });
+        setTimeout(() => {
+            marcadores[id].openPopup();
+        }, 1200);
+    }
+
+    let chart;
+    const datosMensuales = {
+        enero: { recuperado: "980 KG", vecinos: "110", eficiencia: "85%", historial: [800, 850, 900, 980] },
+        febrero: { recuperado: "1,050 KG", vecinos: "134", eficiencia: "89%", historial: [980, 1000, 1020, 1050] },
+        marzo: { recuperado: "1,180 KG", vecinos: "145", eficiencia: "92%", historial: [1050, 1100, 1150, 1180] },
+        abril: { recuperado: "1,250 KG", vecinos: "158", eficiencia: "94%", historial: [1180, 1200, 1220, 1250] }
+    };
+
+    function inicializarGrafico() {
+        const ctx = document.getElementById('graficoReciclaje').getContext('2d');
+        chart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: ['Semana 1', 'Semana 2', 'Semana 3', 'Semana 4'],
+                datasets: [{
+                    label: 'KG Recolectados',
+                    data: datosMensuales.abril.historial,
+                    borderColor: '#2E7D32',
+                    backgroundColor: 'rgba(46, 125, 50, 0.1)',
+                    fill: true,
+                    tension: 0.4
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false }
+        });
+    }
+
+    function actualizarStats() {
+        const info = datosMensuales[document.getElementById('mesSelect').value];
+        document.getElementById('stat-recuperado').innerText = info.recuperado;
+        document.getElementById('stat-vecinos').innerText = info.vecinos;
+        document.getElementById('stat-eficiencia').innerText = info.eficiencia;
+        if (chart) {
+            chart.data.datasets[0].data = info.historial;
+            chart.update();
+        }
+    }
+
+    function enviarReporte() {
+        const input = document.getElementById("textoReporte");
+        if(input.value.trim() === "") return alert("Escribe un mensaje.");
+        const div = document.createElement("div");
+        div.innerHTML = `<strong>Registro:</strong> ${input.value} <br><small>${new Date().toLocaleString()}</small>`;
+        document.getElementById("listaReportes").prepend(div);
+        input.value = "";
+    }
+</script>
+</body>
+</html>
